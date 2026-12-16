@@ -4,53 +4,88 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Document</title>
+  <title>Organic Store — demo storefront</title>
+  <meta name="description" content="A demo organic grocery storefront: sample products, working cart. Built by Amr Bahaa.">
   <link rel="stylesheet" href="./bootstrap.css">
   <link rel="stylesheet" href="./style.css">
+  <style>
+    /* cart drawer */
+    .cart-scrim {
+      position: fixed; inset: 0; background: rgba(0, 0, 0, .35);
+      opacity: 0; pointer-events: none; transition: opacity .2s ease; z-index: 1060;
+    }
+    .cart-scrim.open { opacity: 1; pointer-events: auto; }
+    .cart-drawer {
+      position: fixed; top: 0; right: 0; height: 100%; width: 380px; max-width: 92vw;
+      background: #fff; z-index: 1070; display: flex; flex-direction: column;
+      transform: translateX(100%); transition: transform .25s ease; box-shadow: -8px 0 30px rgba(0, 0, 0, .12);
+    }
+    .cart-drawer.open { transform: translateX(0); }
+    .cart-drawer header { padding: 18px 20px; border-bottom: 1px solid #eee; display: flex; align-items: center; justify-content: space-between; }
+    .cart-drawer header h5 { margin: 0; font-weight: 700; }
+    .cart-body { flex: 1; overflow-y: auto; padding: 8px 20px; }
+    .cart-line { display: flex; gap: 12px; padding: 14px 0; border-bottom: 1px solid #f1f1f1; align-items: center; }
+    .cart-line img { width: 56px; height: 56px; object-fit: cover; border-radius: 8px; }
+    .cart-line .name { font-weight: 600; font-size: .95rem; }
+    .cart-line .unit { color: #777; font-size: .82rem; }
+    .qty { display: inline-flex; align-items: center; border: 1px solid #ddd; border-radius: 999px; overflow: hidden; }
+    .qty button { border: 0; background: #fff; width: 26px; height: 26px; line-height: 1; font-weight: 700; color: #333; cursor: pointer; }
+    .qty span { min-width: 24px; text-align: center; font-size: .85rem; }
+    .cart-empty { color: #888; text-align: center; padding: 40px 10px; }
+    .cart-drawer footer { border-top: 1px solid #eee; padding: 16px 20px 20px; }
+    .cart-total { display: flex; justify-content: space-between; font-weight: 700; margin-bottom: 10px; }
+    .link-btn { background: none; border: 0; color: #8a8a8a; font-size: .8rem; cursor: pointer; text-decoration: underline; padding: 0; }
+    .demo-strip { background: #1e5034; color: #fff; font-size: .82rem; letter-spacing: .02em; }
+    .price-was { color: #999; text-decoration: line-through; font-weight: 400; margin-right: 6px; }
+    .product-card .btn { margin-top: 8px; }
+    .toast-note {
+      position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(20px);
+      background: #1e5034; color: #fff; padding: 10px 18px; border-radius: 999px; font-size: .88rem;
+      opacity: 0; pointer-events: none; transition: all .25s ease; z-index: 1080;
+    }
+    .toast-note.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  </style>
 </head>
 
 <body>
+  <div class="demo-strip text-center py-2">
+    Demo store · sample products · no real orders are placed
+  </div>
   <div class="container-fluid ">
     <div class="row">
       <!-- ========== Start header ========== -->
-      <header class="row">
+      <header class="row align-items-center">
         <!--! logo -->
         <div class="col-6 col-md-3">
-          <img class="img-fluid logo" src="./organic-store-logo5.svg" alt="" />
+          <a href="#top"><img class="img-fluid logo" src="./organic-store-logo5.svg" alt="Organic Store" /></a>
         </div>
         <!--! links -->
         <div class="col-6">
           <ul class="h-100 d-none d-md-flex justify-content-evenly align-items-center">
-            <li>
-              <a href="">About</a>
-            </li>
-            <li>
-              <a href="">Everything</a>
-            </li>
-            <li>
-              <a href="">Groceries</a>
-            </li>
-            <li>
-              <a href="">Contact</a>
-            </li>
-            <li>
-              <a href="">Juices</a>
-            </li>
+            <li><a href="#about">About</a></li>
+            <li><a href="#shop">Everything</a></li>
+            <li><a href="#shop">Groceries</a></li>
+            <li><a href="#contact">Contact</a></li>
+            <li><a href="#juices">Juices</a></li>
           </ul>
           <div class="menu d-md-none d-flex justify-content-end align-items-center">
             <i class="fa-solid fa-bars fa-canvas-square" style="color: rgb(22, 194, 142); font-size: 50px"></i>
           </div>
         </div>
-        <!--! icons -->
+        <!--! cart -->
         <div class="d-md-flex justify-content-end align-items-center col-md-3 d-none d-md-block">
-          <div class="col-2 ">$0.00 </div>
-          <div class="col-2">
-            <i class="fa-solid fa-basket-shopping fa-canvas-square" style="color: rgb(22, 194, 142)"></i>
+          <div class="d-flex align-items-center justify-content-end gap-3">
+            <span id="cartTotal" class="fw-bold">$0.00</span>
+            <button class="btn p-0 border-0 bg-transparent" id="openCart" aria-label="Open cart" style="position: relative;">
+              <i class="fa-solid fa-basket-shopping fa-canvas-square" style="color: rgb(22, 194, 142); font-size: 22px;"></i>
+              <span id="cartBadge"
+                style="position: absolute; top: -8px; right: -12px; background: #1e5034; color: #fff; border-radius: 999px; font-size: 11px; line-height: 1; padding: 4px 6px; display: none;">0</span>
+            </button>
           </div>
-          <div class="col-2"><i class="fa-solid fa-user fa-canvas-square" style="color: black"></i></div>
         </div>
       </header>
-      <section class="row" style="background-color: rgb(243, 243, 243);">
+
+      <section class="row" id="top" style="background-color: rgb(243, 243, 243);">
         <!--! content -->
         <div class="order-md-1 col-md-6">
           <div class="d-flex justify-content-center justify-content-md-start align-items-center">
@@ -59,15 +94,16 @@
           <div class="h5 text-center text-md-start">Best Quality Products</div>
           <div class="display-1 fw-bold text-center text-md-start">Join The Organic <br> Movement!</div>
           <div class="text-center text-md-start">
-            Lorem ipsum dolor sit amet, consectetur adipiscing elit. Ut elit tellus, luctus nec ullamcorper mattis,
-            pulvinar dapibus leo.
+            Fruit, vegetables, oils and pantry staples picked at the right moment and delivered within a day of
+            harvest. Small farms, short routes, honest labels.
           </div>
         </div>
         <!--! img -->
         <div class="col-md-6">
-          <img class="img-fluid" src="./organic-products-hero.png" alt="" />
+          <img class="img-fluid" src="./organic-products-hero.png" alt="Organic groceries" />
         </div>
       </section>
+
       <section class="bg-black py-8 gap-4">
         <div class="row justify-content-between align-items-center text-white text-center gy-4">
 
@@ -77,25 +113,25 @@
                 <i class="fa-solid fa-car fs-3 me-3" style="color: rgb(30, 80, 52);"></i>
                 <h4 class="mb-2 ms-2">Free Shipping</h4>
               </div>
-              <p class="mt-2">Above $5 Only</p>
+              <p class="mt-2">On orders over $50</p>
             </div>
           </div>
           <div class="col-12 col-sm-6 col-lg-3 ">
             <div class="p-3  bg-secondary rounded ">
               <div class="d-flex justify-content-center align-items-center">
                 <i class="fa-solid fa-circle-user fs-3 me-3" style="color: rgb(30, 80, 52);"></i>
-                <h4 class="mb-2 ms-2">Certified Organic</h4>
+                <h4 class="mb-2 ms-2">Grown Organic</h4>
               </div>
-              <p class="mt-2">100% Guarantee</p>
+              <p class="mt-2">No synthetic pesticides</p>
             </div>
           </div>
           <div class="col-12 col-sm-6 col-lg-3 ">
             <div class="p-3  bg-secondary rounded ">
               <div class="d-flex justify-content-center align-items-center">
                 <i class="fa-solid fa-money-check-dollar fs-3 me-3" style="color: rgb(30, 80, 52);"></i>
-                <h4 class="mb-2 ms-2">Huge Savings</h4>
+                <h4 class="mb-2 ms-2">Fair Prices</h4>
               </div>
-              <p class="mt-2">At Lowest Price</p>
+              <p class="mt-2">Farm to door, no middlemen</p>
             </div>
           </div>
           <div class="col-12 col-sm-6 col-lg-3 ">
@@ -104,74 +140,85 @@
                 <i class="fa-solid fa-recycle fs-3 me-3" style="color: rgb(30, 80, 52);"></i>
                 <h4 class="mb-2 ms-2">Easy Returns</h4>
               </div>
-              <p class="mt-2">No Questions Asked</p>
+              <p class="mt-2">Not fresh? We replace it</p>
             </div>
           </div>
         </div>
       </section>
-      <div class="row">
+
+      <div class="row" id="shop">
         <h2 class="text-center my-5">Best Selling Products</h2>
       </div>
       <div class="d-flex justify-content-center justify-content-md-center align-items-center">
         <img class="img-fluid" src="./logo-leaf-new.png" alt="" />
       </div>
 
-
-
       <div class="container px-lg-5 mt-5">
-        <div class="row justify-content-start gy-4 text-center ">
-          <div class="col-4 col-lg-3 ">
-            <div class="p-2 p-lg-3">
-              <d class="position-relative">
-                <img class="img-fluid mb-3" src="./coffee-asorted.jpg" alt="Assorted Coffee" />
-                <div class="product-detailes">
-                  <span class="text-muted small d-block mb-1">Groceries</span>
-                  <h6 class="text-dark mb-1">Assorted Coffee</h6>
-                  <span class="fw-bold">$35.000</span>
-                </div>
-            </div>
-          </div>
-          <div class="col-4 col-lg-3 ">
-            <div class="p-2 p-lg-3">
-              <d class="position-relative">
-                <img class="img-fluid mb-3" src="./sanitizer.jpg" alt="Sanitizer" />
-                <div class="product-detailes">
-                  <span class="text-muted small d-block mb-1">Groceries</span>
-                  <h6 class="text-dark mb-1">Hand Sanitizer</h6>
-                  <span class="fw-bold">$15.000</span>
-                </div>
-            </div>
-          </div>
+        <div class="row justify-content-center gy-4 text-center">
 
-          <div class="col-4 col-lg-3 ">
+          <div class="col-6 col-lg-3 product-card">
             <div class="p-2 p-lg-3">
-              <d class="position-relative">
-                <img class="img-fluid mb-3" src="./red-chillies.jpg" alt="Red Chillies" />
+              <div class="position-relative">
+                <img class="img-fluid mb-3" src="./coffee-asorted.jpg" alt="Assorted coffee beans" />
                 <div class="product-detailes">
-                  <span class="text-muted small d-block mb-1">Groceries</span>
-                  <h6 class="text-dark mb-1">Handpicked Red Chillies</h6>
-                  <span class="fw-bold">$19.000</span>
+                  <span class="text-muted small d-block mb-1">Coffee &amp; Tea</span>
+                  <h6 class="text-dark mb-1">Assorted Coffee</h6>
+                  <span class="fw-bold">$35.00</span>
                 </div>
-            </div>
-          </div>
-          <div class="col-4 col-lg-3 ">
-            <div class="p-3 position-relative">
-              <span class="badge rounded-circle position-absolute top-0 end-0 p-2"
-                style="background-color: #00ab06; top: -5px; right: -5px; padding: 10px 8px; font-size: 0.75rem;">Sale!!</span>
-              <img class="img-fluid mb-3" src="./edible-oil.jpg" alt="Edible Oil" />
-              <div class="product-detailes">
-                <span class="text-muted small d-block mb-1">Groceries</span>
-                <h6 class="text-dark mb-1">Natural Extracted Edible Oil</h6>
-                <span class="text-muted text-decoration-line-through fw-normal me-1">$34.00</span>
-                <span class="fw-bold">$25.000</span>
+                <button class="btn btn-success btn-sm add-to-cart" data-id="coffee">Add to cart</button>
               </div>
             </div>
           </div>
+
+          <div class="col-6 col-lg-3 product-card">
+            <div class="p-2 p-lg-3">
+              <div class="position-relative">
+                <img class="img-fluid mb-3" src="./sanitizer.jpg" alt="Hand sanitiser bottle" />
+                <div class="product-detailes">
+                  <span class="text-muted small d-block mb-1">Home</span>
+                  <h6 class="text-dark mb-1">Hand Sanitizer</h6>
+                  <span class="fw-bold">$15.00</span>
+                </div>
+                <button class="btn btn-success btn-sm add-to-cart" data-id="sanitizer">Add to cart</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-6 col-lg-3 product-card">
+            <div class="p-2 p-lg-3">
+              <div class="position-relative">
+                <img class="img-fluid mb-3" src="./red-chillies.jpg" alt="Red chillies" />
+                <div class="product-detailes">
+                  <span class="text-muted small d-block mb-1">Produce</span>
+                  <h6 class="text-dark mb-1">Handpicked Red Chillies</h6>
+                  <span class="fw-bold">$19.00</span>
+                </div>
+                <button class="btn btn-success btn-sm add-to-cart" data-id="chillies">Add to cart</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-6 col-lg-3 product-card">
+            <div class="p-3 position-relative">
+              <span class="badge rounded-circle position-absolute top-0 end-0 p-2"
+                style="background-color: #00ab06; top: -5px; right: -5px; padding: 10px 8px; font-size: 0.75rem;">Sale</span>
+              <img class="img-fluid mb-3" src="./edible-oil.jpg" alt="Cold pressed edible oil" />
+              <div class="product-detailes">
+                <span class="text-muted small d-block mb-1">Pantry</span>
+                <h6 class="text-dark mb-1">Cold-Pressed Edible Oil</h6>
+                <span class="price-was">$34.00</span><span class="fw-bold">$25.00</span>
+              </div>
+              <button class="btn btn-success btn-sm add-to-cart" data-id="oil">Add to cart</button>
+            </div>
+          </div>
+
         </div>
       </div>
+
       <div class="d-flex justify-content-center justify-content-md-center align-items-center">
         <img class="img-fluid" style="margin-top: 100px;" src="./basil-leaf.png" alt="" />
       </div>
+
       <div class="container-fluid py-5" style="background-color: #e2e3e250; min-height:400px">
         <div class="container">
           <div class="row g-3">
@@ -181,38 +228,25 @@
               <div class="card position-relative">
                 <div class="card-body">
                   <h4>Farm Fresh Fruits</h4>
-
                   <p>
-                    Ut sollicitudin quam vel purus tempus,
-                    vel eleifend felis varius.
+                    Stone fruit, figs and citrus picked in the cool hours and packed the same morning.
                   </p>
-
-                  <button class="btn btn-success">
-                    SHOP NOW →
-                  </button>
-
-                  <img src="./product11-free-img.jpg.jpeg" class="img-fluid" alt="">
+                  <a class="btn btn-success" href="#shop">SHOP NOW →</a>
+                  <img src="./product11-free-img.jpg.jpeg" class="img-fluid" alt="Basket of fresh fruit">
                 </div>
               </div>
             </div>
 
             <!-- Card 2 -->
             <div class="col-12 col-md-4">
-
               <div class="card position-relative">
                 <div class="card-body">
                   <h4>Fresh Vegetables</h4>
-
                   <p>
-                    Aliquam porta justo nibh, id laoreet
-                    sapien sodales vitae justo.
+                    Leafy greens, tomatoes and roots from growers within an hour of the packing shed.
                   </p>
-
-                  <button class="btn btn-success">
-                    SHOP NOW →
-                  </button>
-
-                  <img src="./product13-free-img.jpg.jpeg" class="img-fluid" alt="">
+                  <a class="btn btn-success" href="#shop">SHOP NOW →</a>
+                  <img src="./product13-free-img.jpg.jpeg" class="img-fluid" alt="Fresh vegetables">
                 </div>
               </div>
             </div>
@@ -222,46 +256,35 @@
               <div class="card  position-relative">
                 <div class="card-body">
                   <h4>Organic Legume</h4>
-
                   <p>
-                    Phasellus sed urna mattis, viverra libero
-                    sed, aliquam est.
+                    Lentils, chickpeas and white beans, dried slowly and packed in paper sacks.
                   </p>
-
-                  <button class="btn btn-success">
-                    SHOP NOW →
-                  </button>
-
-                  <img src="./product17-free-img.jpg.jpeg" class="img-fluid" alt="">
+                  <a class="btn btn-success" href="#shop">SHOP NOW →</a>
+                  <img src="./product17-free-img.jpg.jpeg" class="img-fluid" alt="Organic legumes">
                 </div>
               </div>
             </div>
 
           </div>
-
         </div>
-        <div class="container-fluid d-flex py-5 text-white"
-          style="background-color: #000000; margin-top: 50px; width:100%">
-          <div class="container">
-            <div
-              class="d-flex flex-column flex-md-row justify-content-between align-items-center text-center text-md-start">
-              <h2 class="h4 mb-3 mb-md-0 fw-bold" style="font-size: 40px;">Get 25% Off On Your First Purchase!</h2>
-              <button class="btn btn-success px-4 py-2 rounded-4" style="font-size: 20px;">
-                SHOP NOW ➔
-              </button>
 
+        <div class="container-fluid d-flex py-5 text-white" style="background-color: #000000; margin-top: 50px; width:100%">
+          <div class="container">
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-center text-center text-md-start">
+              <h2 class="h4 mb-3 mb-md-0 fw-bold" style="font-size: 40px;">Get 25% Off On Your First Purchase!</h2>
+              <a class="btn btn-success px-4 py-2 rounded-4" href="#shop" style="font-size: 20px;">SHOP NOW ➔</a>
             </div>
           </div>
         </div>
 
         <div class="container-fluid pt-5 pb-4">
           <div class="container text-center">
-            <h5 class="text-muted fw-normal mb-0" style="font-size: 20px;">Try It For Free. No Registration Needed.</h5>
+            <h5 class="text-muted fw-normal mb-0" style="font-size: 20px;">No account needed. Add to the cart and see the total.</h5>
           </div>
         </div>
       </div>
 
-      <div class="row">
+      <div class="row" id="juices">
         <h2 class="text-center my-5" style="font-size: xx-large;">Trending Products</h2>
       </div>
       <div class="d-flex justify-content-center justify-content-md-center align-items-center">
@@ -269,243 +292,320 @@
       </div>
 
       <div class="container px-lg-5 mt-5">
-        <div class="row justify-content-start gy-4 text-center ">
-          <div class="col-4 col-lg-3 ">
+        <div class="row justify-content-center gy-4 text-center">
+
+          <div class="col-6 col-lg-3 product-card">
             <div class="p-2 p-lg-3">
-              <d class="position-relative">
-                <img class="img-fluid mb-3" src="./coffee-asorted.jpg" alt="Assorted Coffee" />
+              <div class="position-relative">
+                <img class="img-fluid mb-3" src="./orage-juice-kariz.jpg" alt="Cold pressed orange juice" />
                 <div class="product-detailes">
-                  <span class="text-muted small d-block mb-1">Groceries</span>
-                  <h6 class="text-dark mb-1">Assorted Coffee</h6>
-                  <span class="fw-bold">$35.000</span>
+                  <span class="text-muted small d-block mb-1">Juices</span>
+                  <h6 class="text-dark mb-1">Cold-Pressed Orange Juice</h6>
+                  <span class="fw-bold">$7.00</span>
                 </div>
-            </div>
-          </div>
-          <div class="col-4 col-lg-3 ">
-            <div class="p-2 p-lg-3">
-              <d class="position-relative">
-                <img class="img-fluid mb-3" src="./sanitizer.jpg" alt="Sanitizer" />
-                <div class="product-detailes">
-                  <span class="text-muted small d-block mb-1">Groceries</span>
-                  <h6 class="text-dark mb-1">Hand Sanitizer</h6>
-                  <span class="fw-bold">$15.000</span>
-                </div>
+                <button class="btn btn-success btn-sm add-to-cart" data-id="juice">Add to cart</button>
+              </div>
             </div>
           </div>
 
-          <div class="col-4 col-lg-3 ">
+          <div class="col-6 col-lg-3 product-card">
             <div class="p-2 p-lg-3">
-              <d class="position-relative">
-                <img class="img-fluid mb-3" src="./red-chillies.jpg" alt="Red Chillies" />
+              <div class="position-relative">
+                <img class="img-fluid mb-3" src="./product11-free-img.jpg.jpeg" alt="Seasonal fruit box" />
                 <div class="product-detailes">
-                  <span class="text-muted small d-block mb-1">Groceries</span>
-                  <h6 class="text-dark mb-1">Handpicked Red Chillies</h6>
-                  <span class="fw-bold">$19.000</span>
+                  <span class="text-muted small d-block mb-1">Produce</span>
+                  <h6 class="text-dark mb-1">Seasonal Fruit Box</h6>
+                  <span class="fw-bold">$12.00</span>
                 </div>
+                <button class="btn btn-success btn-sm add-to-cart" data-id="fruit">Add to cart</button>
+              </div>
             </div>
           </div>
-          <div class="col-4 col-lg-3 ">
+
+          <div class="col-6 col-lg-3 product-card">
             <div class="p-2 p-lg-3">
-              <d class="position-relative">
-                <img class="img-fluid mb-3" src="./orage-juice-kariz.jpg" alt="juice" />
+              <div class="position-relative">
+                <img class="img-fluid mb-3" src="./product13-free-img.jpg.jpeg" alt="Vegetable box" />
                 <div class="product-detailes">
-                  <span class="text-muted small d-block mb-1">Groceries</span>
-                  <h6 class="text-dark mb-1">Fresh Orange Juice</h6>
-                  <span class="fw-bold">$32.000</span>
+                  <span class="text-muted small d-block mb-1">Produce</span>
+                  <h6 class="text-dark mb-1">Weekly Vegetable Box</h6>
+                  <span class="fw-bold">$9.00</span>
                 </div>
+                <button class="btn btn-success btn-sm add-to-cart" data-id="veg">Add to cart</button>
+              </div>
             </div>
           </div>
+
+          <div class="col-6 col-lg-3 product-card">
+            <div class="p-2 p-lg-3">
+              <div class="position-relative">
+                <img class="img-fluid mb-3" src="./product17-free-img.jpg.jpeg" alt="Legume sack" />
+                <div class="product-detailes">
+                  <span class="text-muted small d-block mb-1">Pantry</span>
+                  <h6 class="text-dark mb-1">Organic Legume Box</h6>
+                  <span class="fw-bold">$18.00</span>
+                </div>
+                <button class="btn btn-success btn-sm add-to-cart" data-id="legume">Add to cart</button>
+              </div>
+            </div>
+          </div>
+
         </div>
       </div>
-    </div>
-  </div>
-  </div>
-  <div class="container-fluid">
-    <div class="row">
-      <h2 class="text-center my-5" style="font-size: xx-large;">Customers Reviews</h2>
-    </div>
-    <div class="d-flex justify-content-center justify-content-md-center align-items-center">
-      <img class="img-fluid" src="./logo-leaf-new.png" alt="" / " style=" margin-bottom: 50px;">
-    </div>
 
-    <div class="container">
+      <div class="container py-5" id="about">
+        <div class="text-center mb-4">
+          <h2 class="fw-bold">What customers say</h2>
+          <p class="text-muted small mb-0">Sample reviews written for this demo store.</p>
+        </div>
+        <div class="row g-4 align-items-center text-center" style="min-height: 600px;">
 
-      <div class="row g-4 align-items-center text-center" style="min-height: 600px;">
-
-        <div class="col-12 col-md-4">
-          <div class="card border-0 shadow-sm p-4 h-100" style="min-height: 300px;">
-            <div class="card-body d-flex flex-column">
-              <div class="text-warning mb-3">
-                <i class="fas fa-star"></i>
-                <i class="fas fa-star"></i>
-                <i class="fas fa-star"></i>
-                <i class="fas fa-star"></i>
-                <i class="fas fa-star"></i>
-              </div>
-              <p class="text-muted mb-4">Click edit button to change this text. Lorem ipsum dolor sit amet, consectetur
-                adipiscing elit. Ut elit tellus, luctus nec ullamcorper mattis, pulvinar dapibus leo.</p>
-              <div class="d-flex align-items-center justify-content-center gap-2 mt-auto">
-                <img src="./client02-free-img.png" alt="Mila Kunis"
-                  class="rounded-circle justify-content-center text-center align-content-center"
-                  style="width: 45px; height: 45px; object-fit: cover;">
-                <h2>Mila Kunis</h2>
+          <div class="col-12 col-md-4">
+            <div class="card border-0 shadow-sm p-4 h-100" style="min-height: 300px;">
+              <div class="card-body d-flex flex-column">
+                <div class="text-warning mb-3">
+                  <i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i>
+                </div>
+                <p class="text-muted mb-4">The vegetables arrived the same evening I ordered them, and the box was
+                  still cool. The oil is the one I keep reordering.</p>
+                <div class="d-flex align-items-center justify-content-center gap-2 mt-auto">
+                  <span class="fw-semibold text-muted">Verified buyer · Alexandria</span>
+                </div>
               </div>
             </div>
           </div>
-        </div>
 
-        <div class="col-12 col-md-4">
-          <div class="card border-0 shadow p-4 h-100 d-flex justify-content-center text-white deal-card overflow-hidden"
-            style="min-height: 500px; background: linear-gradient(rgba(0,0,0,0.4), rgba(0,0,0,0.4)), url('./sydney-rae-668606-unsplash.jpg') center/cover; transform: scale(1.05);">
-            <div class="card-body position-relative z-1">
-              <h5 class="fw-normal mb-2">Deal Of The Day</h5>
-              <h2 class="fw-bold mb-3">15% Off On All Vegetables!</h2>
-              <p class="mb-4">I am text block. Click edit button to change this text em ips.</p>
-              <button class="btn btn-success fw-bold px-4 py-2 rounded"
-                style="background-color: #447d4b; border: none;">SHOP NOW ➔</button>
+          <div class="col-12 col-md-4">
+            <div class="card border-0 shadow p-4 h-100 d-flex justify-content-center text-white deal-card overflow-hidden"
+              style="min-height: 500px; background: linear-gradient(rgba(0,0,0,0.4), rgba(0,0,0,0.4)), url('./sydney-rae-668606-unsplash.jpg') center/cover; transform: scale(1.05);">
+              <div class="card-body position-relative z-1">
+                <h5 class="fw-normal mb-2">Deal Of The Day</h5>
+                <h2 class="fw-bold mb-3">15% Off On All Vegetables!</h2>
+                <p class="mb-4">Applies to the weekly box and loose produce. Sample promotion for this demo store.</p>
+                <a class="btn btn-success fw-bold px-4 py-2 rounded" href="#shop"
+                  style="background-color: #447d4b; border: none;">SHOP NOW ➔</a>
+              </div>
             </div>
           </div>
-        </div>
 
-        <div class="col-12 col-md-4">
-          <div class="card border-0 shadow-sm p-4 h-100">
-            <div class="card-body d-flex flex-column">
-              <div class="text-warning mb-3">
-                <i class="fas fa-star"></i>
-                <i class="fas fa-star"></i>
-                <i class="fas fa-star"></i>
-                <i class="fas fa-star"></i>
-                <i class="fas fa-star"></i>
-              </div>
-              <p class="text-muted mb-4">Click edit button to change this text. Lorem ipsum dolor sit amet, consectetur
-                adipiscing elit. Ut elit tellus, luctus nec ullamcorper mattis, pulvinar dapibus leo.
-              </p>
-              <div class="d-flex align-items-center justify-content-center gap-2 mt-auto">
-                <div>
-                  <img src="./client01-free-img.png" alt="Mike Sendler"
-                    class="rounded-circle align-content-start justify-content-center"
-                    style="width: 45px; height: 45px; object-fit: cover;">
-                  <h2>Mike Sendler</h2>
+          <div class="col-12 col-md-4">
+            <div class="card border-0 shadow-sm p-4 h-100">
+              <div class="card-body d-flex flex-column">
+                <div class="text-warning mb-3">
+                  <i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i>
+                </div>
+                <p class="text-muted mb-4">Simple thing, done well: the cart keeps the total in front of you and the
+                  checkout is one tap. No account, no fuss.</p>
+                <div class="d-flex align-items-center justify-content-center gap-2 mt-auto">
+                  <span class="fw-semibold text-muted">Verified buyer · Cairo</span>
                 </div>
               </div>
             </div>
           </div>
         </div>
       </div>
-    </div>
-  </div>
 
-  <div class="container-fluid">
-    <div class="container-fluid border-top py-5 ">
-      <div class="row align-items-center px-3 px-md-5">
+      <div class="container-fluid">
+        <div class="container-fluid border-top py-5 ">
+          <div class="row align-items-center px-3 px-md-5">
+            <div class="col-12 col-md-3 text-center text-md-start mb-4 mb-md-0">
+              <h4 class="fw-bold text-dark mb-0">Our growers:</h4>
+            </div>
+            <div class="col-6 col-md-2 text-center mb-4 mb-md-0"><span class="fw-semibold text-muted">Siwa Fields</span></div>
+            <div class="col-6 col-md-2 text-center mb-4 mb-md-0"><span class="fw-semibold text-muted">Nile Delta Co-op</span></div>
+            <div class="col-6 col-md-2 text-center mb-4 mb-md-0"><span class="fw-semibold text-muted">Fayoum Greens</span></div>
+            <div class="col-6 col-md-2 text-center mb-4 mb-md-0"><span class="fw-semibold text-muted">Beheira Harvest</span></div>
+          </div>
+        </div>
+      </div>
 
-        <div class="col-12 col-md-2 text-center text-md-start mb-4 mb-md-0">
-          <h4 class="fw-bold text-dark mb-0">Featured Brands:</h4>
-        </div>
+      <footer class="bg-dark text-white py-5" style="background-color: #1a1a1a ;">
+        <div class="container">
+          <div class="row">
 
-        <div class="col-6 col-md-2 text-center mb-4 mb-md-0">
-          <img src="https://websitedemos.net/organic-shop-02/wp-content/uploads/sites/465/2025/06/1-copy.svg" alt="Logo"
-            class="img-fluid opacity-75">
+            <div class="col-12 col-md-3 mb-4 mb-md-0">
+              <h3 class="text-success fw-bold"> <img class="img-fluid logo" src="./organic-store-logo5.svg" alt="" />
+                <span class="text-white fs-6 d-block">STORE</span>
+              </h3>
+              <p class="mt-3 small text-white-50">Organic groceries from small farms, packed the day they are picked.</p>
+            </div>
+
+            <div class="col-12 col-md-3 mb-4 mb-md-0">
+              <h5 class="fw-bold mb-3">Website</h5>
+              <ul class="list-unstyled">
+                <li class="mb-2"><a href="#about" class="text-white-50 text-decoration-none">About</a></li>
+                <li class="mb-2"><a href="#shop" class="text-white-50 text-decoration-none">Everything</a></li>
+                <li class="mb-2"><a href="#shop" class="text-white-50 text-decoration-none">Groceries</a></li>
+                <li class="mb-2"><a href="#juices" class="text-white-50 text-decoration-none">Juice</a></li>
+                <li><a href="#contact" class="text-white-50 text-decoration-none">Contact</a></li>
+              </ul>
+            </div>
+
+            <div class="col-12 col-md-3 mb-4 mb-md-0" id="contact">
+              <h5 class="fw-bold mb-3">Contact</h5>
+              <ul class="list-unstyled text-white-50 small">
+                <li class="mb-2">12 Corniche Road, Alexandria</li>
+                <li class="mb-2">Sat – Thu, 8:00 – 20:00</li>
+                <li class="mb-2">hello@organic-store.example</li>
+                <li class="mb-2">Delivery within 24 hours</li>
+              </ul>
+            </div>
+
+            <div class="col-12 col-md-3 mb-4 mb-md-0">
+              <h5 class="fw-bold mb-3">About this demo</h5>
+              <p class="text-white-50 small mb-2">A sample storefront: the cart, totals and checkout are real code,
+                the products and prices are sample content.</p>
+              <p class="text-white-50 small mb-0">Built by Amr Bahaa.</p>
+            </div>
+
+          </div>
         </div>
-        <div class="col-6 col-md-2 text-center mb-4 mb-md-0">
-          <img src="https://websitedemos.net/organic-shop-02/wp-content/uploads/sites/465/2025/06/1-copy.svg" alt="Logo"
-            class="img-fluid opacity-75">
-        </div>
-        <div class="col-6 col-md-2 text-center mb-4 mb-md-0">
-          <img src="https://websitedemos.net/organic-shop-02/wp-content/uploads/sites/465/2025/06/1-copy.svg" alt="Logo"
-            class="img-fluid opacity-75">
-        </div>
-        <div class="col-6 col-md-2 text-center mb-4 mb-md-0">
-          <img src="https://websitedemos.net/organic-shop-02/wp-content/uploads/sites/465/2025/06/1-copy.svg" alt="Logo"
-            class="img-fluid opacity-75">
-        </div>
-        <div class="col-6 col-md-2 text-center mb-4 mb-md-0">
-          <img src="https://websitedemos.net/organic-shop-02/wp-content/uploads/sites/465/2025/06/1-copy.svg" alt="Logo"
-            class="img-fluid opacity-75">
+      </footer>
+
+      <div class="text-white-50 py-3" style="background-color: #1a1a1a; border-top: 1px solid #333;">
+        <div class="container">
+          <div class="d-flex flex-column flex-md-row justify-content-between align-items-center">
+            <p class="mb-0 small">Demo storefront · sample content · no orders are placed</p>
+            <p class="mb-0 small">Copyright © 2026 | Organic Store</p>
+          </div>
         </div>
       </div>
     </div>
   </div>
 
-  <footer class="bg-dark text-white py-5" style="background-color: #1a1a1a ;">
-    <div class="container">
-      <div class="row">
+  <!-- cart -->
+  <div class="cart-scrim" id="cartScrim"></div>
+  <aside class="cart-drawer" id="cartDrawer" aria-label="Cart">
+    <header>
+      <h5>Your cart</h5>
+      <button class="btn btn-sm btn-light" id="closeCart" aria-label="Close cart">×</button>
+    </header>
+    <div class="cart-body" id="cartBody"></div>
+    <footer>
+      <div class="cart-total"><span>Total</span><span id="cartTotalDrawer">$0.00</span></div>
+      <p class="small text-muted mb-2" id="shipNote">Free delivery on orders over $50.</p>
+      <button class="btn btn-success w-100" id="checkoutBtn">Checkout (demo)</button>
+      <div class="text-center mt-2"><button class="link-btn" id="clearCart">Empty the cart</button></div>
+    </footer>
+  </aside>
+  <div class="toast-note" id="toast"></div>
 
-        <div class="col-12 col-md-3 mb-4 mb-md-0">
-          <h3 class="text-success fw-bold"> <img class="img-fluid logo" src="./organic-store-logo5.svg" alt="" />
-            <span class="text-white fs-6 d-block">STORE</span>
-          </h3>
-          <p class="mt-3 small text-white-50">Maecenas mi <br>justo, interdum <br>at consectetur <br>vel, tristique et
-            <br>arcu.
-          </p>
-        </div>
-
-        <div class="col-12 col-md-3 mb-4 mb-md-0">
-          <h5 class="fw-bold mb-3">Website</h5>
-          <ul class="list-unstyled">
-            <li class="mb-2"><a href="#" class="text-white-50 text-decoration-none">About</a></li>
-            <li class="mb-2"><a href="#" class="text-white-50 text-decoration-none">Everything</a></li>
-            <li class="mb-2"><a href="#" class="text-white-50 text-decoration-none">Groceries</a></li>
-            <li class="mb-2"><a href="#" class="text-white-50 text-decoration-none">Juice</a></li>
-            <li><a href="#" class="text-white-50 text-decoration-none">Contact</a></li>
-          </ul>
-        </div>
-
-        <!-- : Quick Links -->
-        <div class="col-12 col-md-3 mb-4 mb-md-0">
-          <h5 class="fw-bold mb-3">Quick Links</h5>
-          <ul class="list-unstyled">
-            <li class="mb-2"><a href="#" class="text-white-50 text-decoration-none">Know More About Us</a></li>
-            <li class="mb-2"><a href="#" class="text-white-50 text-decoration-none">Visit Store</a></li>
-            <li class="mb-2"><a href="#" class="text-white-50 text-decoration-none">Let's Connect</a></li>
-            <li><a href="#" class="text-white-50 text-decoration-none">Locate Stores</a></li>
-          </ul>
-        </div>
-
-        <!-- : Site Links -->
-        <div class="col-12 col-md-3 mb-4 mb-md-0">
-          <h5 class="fw-bold mb-3">Site Links</h5>
-          <ul class="list-unstyled">
-            <li class="mb-2"><a href="#" class="text-white-50 text-decoration-none">Privacy Policy</a></li>
-            <li class="mb-2"><a href="#" class="text-white-50 text-decoration-none">Shipping Details</a></li>
-            <li class="mb-2"><a href="#" class="text-white-50 text-decoration-none">Offers Coupons</a></li>
-            <li><a href="#" class="text-white-50 text-decoration-none">Terms & Conditions</a></li>
-          </ul>
-        </div>
-
-      </div>
-    </div>
-  </footer>
-
-
-  <div class="text-white-50 py-3" style="background-color: #1a1a1a; border-top: 1px solid #333;">
-    <div class="container">
-      <div class="d-flex flex-column flex-md-row justify-content-between align-items-center">
-
-
-        <p class="mb-0 small">Copyright © 2026 | Organic Store</p>
-
-        <div class="d-flex gap-3 mt-3 mt-md-0">
-          <a href="#" class="text-white-50"><i class="fa-brands fa-instagram" style="color: rgb(30, 80, 52);"></i></a>
-          <a href="#" class="text-white-50"><i class="fa-brands fa-square-facebook"
-              style="color: rgb(30, 80, 52);"></i></a>
-          <a href="#" class="text-white-50"><i class="fa-brands fa-twitter" style="color: rgb(30, 80, 52);"></i></a>
-          <!-- <a href="#" class="text-white-50"><i class="bi bi-instagram"></i></a> -->
-        </div>
-
-      </div>
-    </div>
-  </div>
-
-  <!-- زرار Customize -->
-  <button class="btn bg-white shadow-sm border d-flex align-items-center gap-2"
-    style="position: fixed; top: 50%; right: -5px; transform: translateY(-50%); z-index: 1050; padding: 8px 16px; font-size: 15px; color: #333; border-top-left-radius: 8px; border-bottom-left-radius: 8px; border-top-right-radius: 0; border-bottom-right-radius: 0;">
-    <i className="fas fa-palette"></i> Customize
+  <button class="btn rounded-circle shadow d-flex justify-content-center align-items-center text-white" id="fabCart"
+    aria-label="Open cart"
+    style="position: fixed; bottom: 30px; right: 25px; z-index: 1050; width: 55px; height: 55px; background-color: #8cc63f; border: none; font-size: 20px;">
+    <i class="fa-solid fa-cart-shopping" style="color: rgb(30, 80, 52);"></i>
   </button>
 
-  <button class="btn rounded-circle shadow d-flex justify-content-center align-items-center text-white"
-    style="position: fixed; bottom: 30px; right: 25px; z-index: 1050; width: 55px; height: 55px; background-color: #8cc63f; border: none; font-size: 20px;">
-<i class="fa-solid fa-cart-shopping" style="color: rgb(30, 80, 52);"></i>  </button>
+  <script>
+    (function () {
+      var PRODUCTS = {
+        coffee:    { name: 'Assorted Coffee',            price: 35, img: './coffee-asorted.jpg' },
+        sanitizer: { name: 'Hand Sanitizer',             price: 15, img: './sanitizer.jpg' },
+        chillies:  { name: 'Handpicked Red Chillies',    price: 19, img: './red-chillies.jpg' },
+        oil:       { name: 'Cold-Pressed Edible Oil',    price: 25, img: './edible-oil.jpg' },
+        juice:     { name: 'Cold-Pressed Orange Juice',  price: 7,  img: './orage-juice-kariz.jpg' },
+        fruit:     { name: 'Seasonal Fruit Box',         price: 12, img: './product11-free-img.jpg.jpeg' },
+        veg:       { name: 'Weekly Vegetable Box',       price: 9,  img: './product13-free-img.jpg.jpeg' },
+        legume:    { name: 'Organic Legume Box',         price: 18, img: './product17-free-img.jpg.jpeg' }
+      };
+      var KEY = 'organic-store-demo-cart-v1';
+      var cart = {};
+      try { cart = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { cart = {}; }
+
+      var drawer = document.getElementById('cartDrawer');
+      var scrim = document.getElementById('cartScrim');
+      var body = document.getElementById('cartBody');
+      var totalEl = document.getElementById('cartTotal');
+      var totalDrawer = document.getElementById('cartTotalDrawer');
+      var badge = document.getElementById('cartBadge');
+      var shipNote = document.getElementById('shipNote');
+      var toast = document.getElementById('toast');
+      var toastTimer = null;
+
+      function money(n) { return '$' + n.toFixed(2); }
+      function save() { try { localStorage.setItem(KEY, JSON.stringify(cart)); } catch (e) {} }
+      function count() { var c = 0; for (var k in cart) c += cart[k]; return c; }
+      function total() {
+        var t = 0;
+        for (var k in cart) if (PRODUCTS[k]) t += PRODUCTS[k].price * cart[k];
+        return t;
+      }
+      function showToast(msg) {
+        toast.textContent = msg;
+        toast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { toast.classList.remove('show'); }, 1800);
+      }
+      function render() {
+        body.innerHTML = '';
+        var keys = Object.keys(cart).filter(function (k) { return cart[k] > 0 && PRODUCTS[k]; });
+        if (!keys.length) {
+          body.innerHTML = '<p class="cart-empty">Your cart is empty.<br><span class="small">Add something from the shop.</span></p>';
+        }
+        keys.forEach(function (k) {
+          var p = PRODUCTS[k];
+          var line = document.createElement('div');
+          line.className = 'cart-line';
+          line.innerHTML =
+            '<img src="' + p.img + '" alt="">' +
+            '<div class="flex-grow-1">' +
+              '<div class="name">' + p.name + '</div>' +
+              '<div class="unit">' + money(p.price) + ' each</div>' +
+            '</div>' +
+            '<div class="qty">' +
+              '<button data-dec="' + k + '" aria-label="Decrease">−</button>' +
+              '<span>' + cart[k] + '</span>' +
+              '<button data-inc="' + k + '" aria-label="Increase">+</button>' +
+            '</div>' +
+            '<div class="ms-2 fw-bold">' + money(p.price * cart[k]) + '</div>';
+          body.appendChild(line);
+        });
+        var t = total(), c = count();
+        totalEl.textContent = money(t);
+        totalDrawer.textContent = money(t);
+        badge.textContent = c;
+        badge.style.display = c ? 'inline-block' : 'none';
+        shipNote.textContent = t >= 50 || t === 0
+          ? 'Free delivery on orders over $50.'
+          : 'Add ' + money(50 - t) + ' more for free delivery.';
+        save();
+      }
+      function open() { drawer.classList.add('open'); scrim.classList.add('open'); }
+      function close() { drawer.classList.remove('open'); scrim.classList.remove('open'); }
+
+      document.querySelectorAll('.add-to-cart').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var id = btn.getAttribute('data-id');
+          if (!PRODUCTS[id]) return;
+          cart[id] = (cart[id] || 0) + 1;
+          render();
+          showToast(PRODUCTS[id].name + ' added to cart');
+        });
+      });
+      body.addEventListener('click', function (e) {
+        var t = e.target;
+        if (t.dataset && t.dataset.inc) { cart[t.dataset.inc]++; render(); }
+        if (t.dataset && t.dataset.dec) {
+          cart[t.dataset.dec]--;
+          if (cart[t.dataset.dec] <= 0) delete cart[t.dataset.dec];
+          render();
+        }
+      });
+      document.getElementById('openCart').addEventListener('click', open);
+      document.getElementById('fabCart').addEventListener('click', open);
+      document.getElementById('closeCart').addEventListener('click', close);
+      scrim.addEventListener('click', close);
+      document.getElementById('clearCart').addEventListener('click', function () {
+        cart = {}; render(); showToast('Cart emptied');
+      });
+      document.getElementById('checkoutBtn').addEventListener('click', function () {
+        if (!count()) { showToast('Your cart is empty'); return; }
+        showToast('Demo checkout · no order was placed');
+      });
+      document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
+      render();
+    })();
+  </script>
   <script src="https://kit.fontawesome.com/526f660013.js" crossorigin="anonymous"></script>
   <script src="./bootstrap.js"></script>
 </body>
